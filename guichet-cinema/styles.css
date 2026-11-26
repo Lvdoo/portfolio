@@ -719,12 +719,21 @@ section {
   justify-content: center;
 }
 .ticket-qr {
+  width: 108px;
+  min-height: 58px;
   border: 1px dashed #555;
   padding: 14px;
-  font-size: 12px;
-  letter-spacing: 0.2em;
-  text-align: center;
   color: var(--gold);
+  /* souche graphique seule : un code-barres, aucun texte decoratif supplementaire */
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 6px,
+    currentColor 6px 7px,
+    transparent 7px 11px
+  );
+  background-clip: content-box;
+  -webkit-background-clip: content-box;
 }
 .footer {
   border-top: 1px solid var(--line);
@@ -848,7 +857,7 @@ body[data-loading="true"] #ticketBar {
 /* -- la liste des projets QUITTE la barre : elle se pose sur la DEVANTURE du guichet.
    JS mesure si les six titres tiennent vraiment sur UNE ligne dans la barre noire ;
    si non, il pose body.list-facade et calcule le rectangle de la plaque en pixels
-   ecran (projection du plan avant du comptoir en bois, comme la fleche de la cloche).
+   ecran (projection du plan avant du comptoir en bois par la camera).
    Le rectangle (left/top/width/height) est ecrit en inline par placeProjectList. -- */
 body.list-facade #ticketBar {
   right: auto;
@@ -940,9 +949,9 @@ body[data-loading="true"] .stamp-meta {
   opacity: 0;
 }
 /* L'invite n'apparait QUE guichet OUVERT (rideau ecarté) : fermee, il n'y a rien
-   a choisir et la cloche est le seul repere. `visibility` bascule instantanement
-   (propriete discrete : la transitionner peut rester bloquee), c'est l'opacite qui
-   fait le fondu. */
+   a choisir (le guichet s'ouvre desormais tout seul). `visibility` bascule
+   instantanement (propriete discrete : la transitionner peut rester bloquee),
+   c'est l'opacite qui fait le fondu. */
 body.booth-closed .stamp-meta {
   opacity: 0;
   visibility: hidden;
@@ -1049,87 +1058,6 @@ body.detail-open #stampBtn {
 body:not(.hand) .stamp-title {
   color: var(--gold);
 } /* l'invite " SCROLL TO CHOOSE A TICKET " est doree */
-
-/* -- invite " sonnez la cloche " : guichet ferme, seule la cloche est eclairee.
-   La fleche est posee AU-DESSUS du sommet de la cloche : sa position est calee sur
-   le sommet PROJETE de la cloche (placeBellHint) -> elle suit la cloche sur TOUS les
-   formats (desktop large, telephone en portrait) et suit meme sa parallaxe.
-   Elle VACILLE de haut en bas : c'est ce mouvement qui dit " clique la cloche ".
-   C'est un vrai bouton (acces clavier + cible tactile), mais invisible et non
-   cliquable tant que le guichet est ouvert (.show).
-   Le deplacement se fait en transform (ecrit par le JS) : aucun recalcul de mise en
-   page. La fleche elle-meme se deplace avec la propriete `translate` (independante du
-   transform), pour que l'entree en scene et le vacillement ne se marchent pas dessus. -- */
-#bellHint {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 300;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  appearance: none;
-  -webkit-appearance: none;
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  will-change: transform;
-  transition:
-    opacity 0.5s,
-    visibility 0.5s;
-}
-#bellHint.show {
-  opacity: 1;
-  pointer-events: auto;
-  visibility: visible;
-}
-/* cible confortable au doigt, sans deplacer la fleche */
-#bellHint::after {
-  content: "";
-  position: absolute;
-  inset: -16px -20px;
-}
-/* La fleche : or, large, lisible sur le velours rouge, et elle monte et descend
-   sans arret. `translate` pour le vacillement, `transform` pour l'entree en scene. */
-#bellHint .bh-arrow {
-  color: var(--gold);
-  font-size: 22px;
-  line-height: 1;
-  letter-spacing: 0;
-  text-shadow:
-    0 0 14px rgba(176, 138, 62, 0.55),
-    0 2px 6px rgba(0, 0, 0, 0.85);
-  transform: translateY(0);
-}
-#bellHint.show .bh-arrow {
-  animation:
-    bhIn 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both,
-    bhBob 1.5s ease-in-out 0.45s infinite;
-}
-@keyframes bhIn {
-  from {
-    transform: translateY(-10px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes bhBob {
-  0%,
-  100% {
-    translate: 0 -6px;
-    opacity: 0.65;
-  }
-  50% {
-    translate: 0 6px;
-    opacity: 1;
-  }
-}
 
 /* -- fiche film - DA " affiche de film " -- */
 #detail {
@@ -1929,11 +1857,6 @@ body:not(.hand) .stamp-title {
   *::after {
     animation-duration: 0.001s !important;
     transition-duration: 0.001s !important;
-  }
-  /* la fleche de la cloche : plus de vacillement (une animation infinie en .001s
-     clignoterait) -> elle reste posee, au-dessus de la cloche, immobile */
-  #bellHint .bh-arrow {
-    animation: none !important;
   }
   /* le halo du STAMP : pas de pulsation (une animation infinie en .001s clignoterait),
      le contour reste simplement visible */

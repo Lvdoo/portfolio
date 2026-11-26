@@ -2,7 +2,7 @@
    LUDOVIC LI - THE BOX OFFICE - 3D cinema portfolio (Three.js)
    Each ticket = one project. Hover -> click -> spin the ticket ->
    stamp it -> the "film" card opens.
-   (The contact e-mail lives in index.html: #mailBtn / #ticketEmail.)
+   (The contact e-mail lives in index.html: #ticketEmail.)
    =================================================================== */
 
 const CONFIG = {
@@ -368,7 +368,6 @@ const stampTitle = $("#stampTitle"),
   stampNote = $("#stampNote"),
   stampBtn = $("#stampBtn"),
   stampMeta = $("#stampMeta");
-const bellHint = $("#bellHint");
 const detail = $("#detail"),
   detailSheet = $("#detailSheet"),
   detailScroll = $("#detailScroll"),
@@ -448,7 +447,8 @@ function unlockMedia() {
    ne sont pas pretes au dernier " 1 ", on PATIENTE sans forcer : la scene ne
    s'ouvre jamais tant qu'elle n'est pas utilisable. Des qu'elles sont pretes
    (assetsReady + fontsLoaded + sceneBuilt), on revele le portfolio - sans attendre
-   un temps artificiel inutile. */
+   un temps artificiel inutile - et les rideaux s'ouvrent seuls, sans aucune
+   interaction. */
 let loaderDone = false,
   fontsLoaded = false,
   sceneBuilt = false,
@@ -498,6 +498,7 @@ function maybeFinish() {
   if (!allReady()) return; // ressources pas pretes : on patiente
   loaderDone = true;
   clearTimeout(numTimer);
+  openBooth(); // fin du compte a rebours : les rideaux s'ouvrent immediatement
   renderCount(1); // on s'arrete bien sur " 1 "
   setTimeout(() => {
     document.body.removeAttribute("data-loading");
@@ -1403,16 +1404,12 @@ const PILE_X = 0,
 const CESAR_X0 = 1.85,
   CESAR_HALF_W = 0.05,
   AWARD_GAP = 0.17; // statuettes (trophees) posees sur le comptoir ; x affine par placeCesar() ; demi-largeur du CESAR (base 9,2 cm -> ~4,6 cm, marge pour les bosses de la compression)
-/* Cloche / rideaux : la cloche posee sur le comptoir OUVRE ou FERME les rideaux. Guichet ferme
-   = plus aucune lumiere sauf sur la cloche, et les billets ne sont plus selectionnables. */
+/* Rideaux : le guichet s'ouvre automatiquement a la fin du compte a rebours.
+   Plus de cloche ni de bouton : une seule bascule, de FERME a OUVERT, puis
+   l'animation existante (updateCurtains) fait glisser les rideaux sur les cotes. */
 let boothsClosed = true,
-  curtainT = 1; // le site DEMARRE rideau ferme (curtainT : 0 = ouvert, 1 = ferme) ; un clic sur la cloche ouvre le guichet
+  curtainT = 1; // 0 = ouvert, 1 = ferme ; l'etat bascule tout seul en fin de loader
 let curtainMatRef = null; // materiau des rideaux (assombri a la fermeture)
-let boothBell = null,
-  bellHit = null,
-  bellMatRef = null,
-  bellLight = null,
-  bellGlow = null;
 let sceneAmbient = null,
   sceneDir = null,
   sceneRim = null,
@@ -1420,10 +1417,6 @@ let sceneAmbient = null,
 let boothLamp = null,
   boothWarm = null,
   boothLampLight = null;
-const BELL_NDC = -0.58; // position ecran de la cloche (world x calcule par placeBell)
-const BELL_TOP_Y = 0.12; // hauteur du SOMMET de la cloche (dome .10 + bouton .082+.028)
-const BELL_HINT_GAP = 24; // px : espace entre la pointe de la fleche et le sommet de la cloche
-const bellNdc = newV3(); // scratch : position ecran de la cloche (invite " sonnez " )
 /* projecteur du curseur : un faisceau doux + une tache de lumiere qui eclairent, en
    direct, l'endroit vise par le pointeur (billet compris). Eteint quand le guichet est ferme. */
 const cursorNdc = { x: 0, y: 0 }; // position du pointeur en NDC
@@ -1775,7 +1768,7 @@ function texSidePoster(n) {
     }
     g.fillStyle = pal[2];
     g.font = "600 16px Archivo, Arial, sans-serif";
-    g.fillText(n ? "A LUDOVIC LI FILM" : "LUDO CINEMA PRESENTS", 170, 300);
+    g.fillText(n ? "A NEW PROJECT ON GOING" : "LUDO CINEMA PRESENTS", 170, 300);
     g.fillStyle = "#e6c46a";
     g.font = "600 20px Archivo, Arial, sans-serif";
     g.fillText("* * * * *", 170, 392);
@@ -2991,48 +2984,6 @@ function makeVintageBooth() {
   // (les affiches anglaises ont rejoint le MUR DU FOND, sur le meme plan que le panneau
   //  des billets tamponnes -> voir makeBoothInterior : plus de cadre en bois, rien ne bouge)
 
-  // --- cloche de comptoir en laiton : CLIC = ouvrir / fermer les rideaux ---
-  bellMatRef = new THREE.MeshStandardMaterial({ map: canvasTex(texBrass()), roughness: 0.3, metalness: 0.92 });
-  boothBell = new THREE.Group();
-  const bellDome = new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2), bellMatRef);
-  const bellKnob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), bellMatRef);
-  bellKnob.position.y = 0.082;
-  boothBell.add(bellDome, bellKnob);
-  // cible de clic large et invisible : la cloche reste facile a toucher (surtout sur mobile)
-  bellHit = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 12, 10),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-  );
-  bellHit.position.y = 0.06;
-  boothBell.add(bellHit);
-  // halo chaud pose sur le comptoir : seule " lumiere " visible une fois le guichet ferme
-  const bellGlowTex = texCanvas(128, 128, (c) => {
-    const gg = c.createRadialGradient(64, 64, 3, 64, 64, 62);
-    gg.addColorStop(0, "rgba(255,228,175,1)");
-    gg.addColorStop(0.35, "rgba(255,196,110,.5)");
-    gg.addColorStop(1, "rgba(255,190,110,0)");
-    c.fillStyle = gg;
-    c.fillRect(0, 0, 128, 128);
-  });
-  bellGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.0, 1.0),
-    new THREE.MeshBasicMaterial({
-      map: canvasTex(bellGlowTex),
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
-  );
-  bellGlow.rotation.x = -Math.PI / 2;
-  bellGlow.position.y = 0.006;
-  boothBell.add(bellGlow);
-  bellLight = new THREE.PointLight(0xffcf94, 0, 4.5, 2);
-  bellLight.position.set(0, 0.36, 0.16);
-  boothBell.add(bellLight);
-  boothBell.position.set(-1.5, 0, 1.45); // x affine par placeBell() selon la largeur d'ecran
-  g.add(boothBell);
-
   // --- comptoir en bois peu profond (on est penche dessus) ---
   mk(new THREE.BoxGeometry(30, 0.36, 1.76), woodD, 0, -2.72, 1.1); // pietement
   mk(new THREE.BoxGeometry(30, 2.7, 1.7), woodF, 0, -1.57, 1.1); // facade lambris
@@ -3347,7 +3298,7 @@ function buildScene() {
   toPile(true); // au depart : pas de billet en main, la pile au comptoir
   /* La barre inferieure reste visible des le depart : c'est elle qui porte la LISTE
      des projets. Avec le rideau ferme, aucun billet n'est en main, donc le bouton
-     STAMP reste masque (body:not(.hand)) et c'est la cloche qui ouvre le guichet. */
+     STAMP reste masque (body:not(.hand)) jusqu'a l'ouverture automatique. */
   ticketBar.classList.add("show");
   ticketBar.setAttribute("aria-hidden", "false");
   document.body.classList.remove("hand");
@@ -3436,13 +3387,24 @@ function toPile(instant) {
 
 /* ================== Etat du guichet : rideau ouvert / ferme ==================
    L'invite au-dessus de la barre (" SCROLL TO CHOOSE A TICKET ") n'existe que
-   guichet OUVERT : rideau ferme, il n'y a rien a choisir (tout est dans le noir)
-   et la cloche est le seul repere. UN SEUL point de bascule : la classe
-   `body.booth-closed`, lisible en CSS (et le aria-hidden qui suit). */
+   guichet OUVERT : rideau ferme, il n'y a rien a choisir (tout est dans le noir).
+   L'ouverture est declenchee par la fin du compte a rebours, sans cloche ni clic.
+   UN SEUL point de bascule : la classe `body.booth-closed`, lisible en CSS (et le
+   aria-hidden qui suit). */
 function syncBoothState() {
   const closed = !!boothsClosed;
   document.body.classList.toggle("booth-closed", closed);
   if (stampMeta) stampMeta.setAttribute("aria-hidden", closed ? "true" : "false");
+}
+/* Seul point d'entree pour OUVRIR le guichet : le loader l'appelle a la fin du
+   compte a rebours, l'acces direct a une affiche peut l'appeller aussi. L'animation
+   des rideaux, elle, reste celle de updateCurtains(). */
+function openBooth() {
+  if (!boothsClosed) return;
+  boothsClosed = false;
+  syncHandUI(); // retire body.booth-closed et revele l'invite / la liste
+  measureHeroZone(); // l'invite visible change la zone libre
+  updateCurtains(); // amorce l'ouverture des la fin du compte a rebours
 }
 
 /* HUD : la barre inferieure est TOUJOURS visible (elle porte la liste des projets,
@@ -3606,61 +3568,7 @@ function layoutCurtains() {
     c.scale.y = scaleY;
   });
 }
-/* Cloche : posee sur le comptoir, maintenue visible sur TOUS les ecrans (position NDC fixe,
-   legerement a gauche de la pile desormais centree). */
-function placeBell() {
-  if (!boothBell || !camera) return;
-  const v = viewSize();
-  const tanX = Math.tan((camera.fov * Math.PI) / 360) * (v.w / v.h);
-  const camZ = Math.max(1, camera.position.z);
-  const depth = Math.max(0.5, camZ - boothBell.position.z);
-  boothBell.position.x = BELL_NDC * depth * tanX;
-  placeBellHint();
-}
-/* Invite " sonnez la cloche " : la fleche est posee AU-DESSUS du SOMMET de la cloche.
-   On projette ce sommet en NDC, puis on repasse en PIXELS (la boite reelle du canvas) :
-   la fleche suit donc la cloche sur TOUS les formats (desktop large, telephone en
-   portrait) et suit meme sa parallaxe, car on la replace a chaque image.
-   Le deplacement se fait en transform : aucun recalcul de mise en page. */
-let bellHintTf = ""; // dernier transform ecrit (evite les ecritures inutiles)
-function placeBellHint() {
-  if (!bellHint || !camera || !boothBell) return;
-  camera.updateMatrixWorld();
-  bellNdc.set(boothBell.position.x, BELL_TOP_Y, boothBell.position.z).project(camera);
-  const v = viewSize();
-  const x = (bellNdc.x + 1) * 0.5 * v.w; // px : l'aplomb de la cloche
-  const y = (1 - bellNdc.y) * 0.5 * v.h; // px : le sommet de la cloche
-  const tf = "translate3d(" + x.toFixed(1) + "px," + (y - BELL_HINT_GAP).toFixed(1) + "px,0) translate(-50%,-100%)";
-  if (tf !== bellHintTf) {
-    bellHint.style.transform = tf;
-    bellHintTf = tf;
-  }
-}
-function pickBell(px, py) {
-  if (!bellHit || !camera) return false;
-  pointerNdc.x = px;
-  pointerNdc.y = py;
-  raycaster.setFromCamera(pointerNdc, camera);
-  return raycaster.intersectObject(bellHit, false).length > 0;
-}
-/* La cloche bascule le guichet : rideaux ouverts <-> fermes. */
-function toggleCurtains() {
-  boothsClosed = !boothsClosed;
-  syncBoothState(); // l'invite suit l'etat du rideau
-  measureHeroZone(); // l'invite disparait : la zone libre change
-  if (boothsClosed) {
-    if (detailOpen) closeDetail();
-    if (heroIdx >= 0) toPile(false);
-    if (awardTaken) putAward(); // la statuette en main se range aussi (comme le billet)
-    document.body.classList.remove("ticket-open");
-    /* la barre inferieure reste visible : la liste des projets doit rester joignable.
-       Seul le tampon disparait (body:not(.hand) .btn--stamp{display:none}). */
-    document.body.classList.remove("hand");
-  } else {
-    syncHandUI();
-  }
-}
-/* Eclairage : guichet ferme -> tout s'eteint SAUF la cloche ; la pile n'est plus mise en avant. */
+/* Eclairage : guichet ferme -> tout s'eteint ; la pile n'est plus mise en avant. */
 function applyCurtainLighting() {
   const t = curtainT;
   if (sceneAmbient) sceneAmbient.intensity = lerp(0.88, 0.055, t);
@@ -3675,9 +3583,6 @@ function applyCurtainLighting() {
     const k = lerp(1, 0.24, t);
     curtainMatRef.color.setRGB(k * 0.95, k * 0.78, k * 0.78);
   }
-  if (bellMatRef) bellMatRef.emissive.setRGB(0.62 * t, 0.4 * t, 0.15 * t);
-  if (bellLight) bellLight.intensity = lerp(0, 2.6, t);
-  if (bellGlow) bellGlow.material.opacity = lerp(0, 0.7, t);
   for (const m of awardEnvMats)
     if (m && m.envMapIntensity !== undefined) m.envMapIntensity = lerp(m.userData.envI || 0.95, 0.06, t);
 }
@@ -3907,13 +3812,7 @@ function placeTarifs() {
    pas seulement le premier ni le dernier. */
 function openProjectDirect(p) {
   if (!p) return;
-  if (boothsClosed) {
-    // guichet ferme -> on l'ouvre pour voir l'affiche
-    boothsClosed = false;
-    updateCurtains(performance.now() / 1000);
-    applyCurtainLighting();
-    syncHandUI();
-  }
+  openBooth(); // guichet ferme -> on l'ouvre pour voir l'affiche (deja ouvert : sans effet)
   if (openPanel) closePanel(); // une section plein ecran ... on la referme
   if (awardTaken) putAward(); // une main = une chose
   const t = byId[p.id];
@@ -4029,7 +3928,7 @@ window.__hero = () => {
         reellement disponible dans la barre -> si tout tient sur une ligne, on ne
         bouge a rien (bureau, tablette, telephone en paysage) ;
      2. sinon on regarde la DEVANTURE du guichet : la face avant du comptoir en
-        bois, projetee a l'ecran comme la fleche de la cloche. Si elle offre
+        bois, projetee a l'ecran par la camera. Si elle offre
         assez de place, la liste s'y pose, en plusieurs rangees si besoin ;
      3. sinon (devanture hors cadre) on reste dans la barre, qui defile
         horizontalement : le repli, jamais une liste perdue.
@@ -4205,7 +4104,7 @@ function placeProjectList() {
      1. le decor du mur du fond (panneau des billets 3,72 m + plaque BOX OFFICE 3,60 m +
         les DEUX affiches anglaises posees a +/-2,51 m) doit tenir en LARGEUR, quel que
         soit le format : c'est le decor qui raconte le guichet ;
-     2. le comptoir et ses objets (pile de billets, cloche, statuettes, chevalet) doivent
+     2. le comptoir et ses objets (pile de billets, statuettes, chevalet) doivent
         rester au premier plan, assez gros pour etre VUS et CLICQUES au doigt.
    Sur un ecran large (>= 1,30), la camera reste " au comptoir " (3,60 m) : le mur est bien
    plus large que l'ecran, on ne cherche donc pas a tout voir d'un coup.
@@ -4253,7 +4152,6 @@ function computeLayout() {
   rowLayout(); // range les billets deja tamponnes sur le panneau
   stackLayout(); // pose la pile des billets encore a tamponner sur le comptoir
   placeFacade(); // recolle rideaux + affiches aux bords de l'ecran
-  placeBell(); // cale la cloche sur le comptoir, visible quelle que soit la largeur
   placePosters(); // affiches du mur : entierement dans le cadre, ou franchement hors champ
   placeClock(); // cale l'horloge a gauche de la plaque BOX OFFICE
   placeCesar(); // cale la statuette a droite de l'affiche rouge, sur le comptoir
@@ -4402,9 +4300,6 @@ function ndcDeltaPx(px, py, obj) {
 function nearObject(px, py, obj) {
   return !!obj && ndcDeltaPx(px, py, obj) <= TAP_RADIUS_PX;
 }
-function nearBell(px, py) {
-  return nearObject(px, py, boothBell);
-}
 function nearAward(px, py) {
   // statuette la plus proche du doigt
   let best = null,
@@ -4428,7 +4323,7 @@ function pileTop() {
   return null;
 }
 /* Evenement " mouse " de compatibilite qui suit de pres un vrai doigt : on l'ignore, sinon
-   l'action serait jouee deux fois (la cloche se rouvrirait aussitot, etc.). */
+   l'action serait jouee deux fois (un billet repris aussitot, etc.). */
 const GHOST_TOUCH_MS = 900;
 function isGhostMouse(e) {
   return e.pointerType === "mouse" && performance.now() - lastTouchAt < GHOST_TOUCH_MS;
@@ -4467,8 +4362,8 @@ function onPointerMove(e) {
      survol (curseur + mise en avant) reste donc reserve a la souris et au stylet. */
   if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
   if (boothsClosed) {
-    // guichet ferme : seul le survol de la cloche compte
-    stage.style.cursor = pickBell(px, py) ? "pointer" : "";
+    // guichet ferme (le temps du loader) : aucun survol n'est actif
+    stage.style.cursor = "";
     if (hovered) {
       hovered = null;
     }
@@ -4476,13 +4371,7 @@ function onPointerMove(e) {
     return;
   }
   if (heroIdx < 0) {
-    // pile au repos : on survole la pile, la cloche, les trophees ou les billets tamponnes
-    if (pickBell(px, py)) {
-      stage.style.cursor = "pointer";
-      pileHover = null;
-      hoverTicket(null);
-      return;
-    }
+    // pile au repos : on survole la pile, les trophees ou les billets tamponnes
     const aw = awardRoot(pickAward(px, py)); // trophees cliquables (prise " comme un billet ")
     if (aw) {
       stage.style.cursor = "pointer";
@@ -4510,18 +4399,13 @@ function onPointerMove(e) {
     hoverTicket(pinned);
     return;
   }
-  if (pickBell(px, py)) {
-    stage.style.cursor = "pointer";
-    hoverTicket(null);
-    return;
-  } // cloche sous le curseur
   stage.style.cursor = ""; // cliquable -> revoir l'affiche
   hoverTicket(null);
 }
 /* ===== Un geste = un doigt, suivi du pose au leve =====
    Debut de geste : on ne joue que les actions qui ont BESOIN de l'appui pour demarrer un
    glisser (saisir le billet en main, saisir une statuette, sortir la carte du dessus).
-   Tout le reste (ouvrir une fiche, sonner la cloche, reposer) est mis en ATTENTE et ne
+   Tout le reste (ouvrir une fiche, reposer) est mis en ATTENTE et ne
    sera joue qu'au leve, et seulement s'il n'y a pas eu de swipe : c'est ce qui supprime
    les clics accidentels pendant un swipe. */
 
@@ -4566,11 +4450,9 @@ function onPointerDown(e) {
   swipeY = e.clientY;
   swipeT = performance.now();
   lastDrag = { x: e.clientX, y: e.clientY };
-  const onBell = pickBell(px, py) || nearBell(px, py);
   if (boothsClosed) {
-    // guichet ferme : seule la cloche repond (reouvre les rideaux)
+    // guichet ferme (le temps du loader) : aucun objet n'est interactif
     e.preventDefault();
-    if (onBell) pendingTap = toggleCurtains;
     return;
   }
   e.preventDefault();
@@ -4588,12 +4470,7 @@ function onPointerDown(e) {
       awardNext = a; // ...et celle-ci ne monte QU'UNE FOIS l'autre posee
       return;
     }
-    if (onBell)
-      pendingTap = () => {
-        putAward();
-        toggleCurtains();
-      };
-    else pendingTap = putAward;
+    pendingTap = putAward;
     return;
   }
   if (awardNext) {
@@ -4606,10 +4483,6 @@ function onPointerDown(e) {
       takeAward(a);
       return;
     } // ... sauf clic sur l'autre : on la prend d'un coup
-    if (onBell) {
-      pendingTap = toggleCurtains;
-      return;
-    }
     // ... sinon on poursuit normalement (pile / billet epingle) : le clic n'est pas perdu
   }
   if (pickHero(px, py)) {
@@ -4642,12 +4515,9 @@ function onPointerDown(e) {
       showHero(top.i, false);
       return;
     }
-    if (onBell) pendingTap = toggleCurtains; // ... sinon, la cloche ouvre / ferme les rideaux
   } else {
     // clic a cote du billet en main -> on le repose sur la pile
-    if (onBell)
-      pendingTap = toggleCurtains; // la cloche reste prioritaire sur " reposer le billet "
-    else pendingTap = () => toPile(false);
+    pendingTap = () => toPile(false);
   }
 }
 /* Fin de geste. Trois issues :
@@ -4855,7 +4725,6 @@ function onResize() {
     computeLayout(); // repositionne camera, rang des billets et rideaux
     measureHeroZone(); // la zone libre a change de taille : le billet en main se recadre
     layoutProjectList(); // la liste des projets : on re-mesure (elle a change de place ?)
-    placeBellHint();
   });
 }
 
@@ -4876,8 +4745,7 @@ const viewHalfW = (d) => viewHalfH(d) * viewAspect();
    invite d'etat, bouton STAMP). Et il doit y TENIR entierement.
    On ne touche PAS a la camera : la scene garde son cadrage, ses proportions
    et sa perspective. On CALCULE la position monde du billet pour qu'il tombe
-   exactement la ou il doit etre vu (meme methode que la fleche de la cloche :
-   on projette, on mesure, on repositionne).
+   exactement la ou il doit etre vu (on projette, on mesure, on repositionne).
    Sur un GRAND ecran, le cadrage d'origine est deja le bon (le billet reste
    au-dessus du comptoir, comme un billet tenu a la main) : on n'y touche pas.
    La rampe de recentrage est DOUCE : aucun format ne " saute ". */
@@ -5055,19 +4923,14 @@ function updateDust() {
   pos.needsUpdate = true;
 }
 
-/* Rideaux ouverts <-> fermes (bascule par la cloche) + eclairage du guichet qui en decoule. */
-function updateCurtains(now) {
+/* Rideaux : l'etat ne fait plus que fermer -> ouvrir, declenche par le loader.
+   Le pas 0.055 est garde tel quel : meme fluidite, meme rendu visuel. */
+function updateCurtains() {
   const cT = boothsClosed ? 1 : 0;
   curtainT += (cT - curtainT) * 0.055;
   if (Math.abs(curtainT - cT) < 0.0015) curtainT = cT;
   if (boothCurtains.length) layoutCurtains();
   applyCurtainLighting();
-  // rideau ferme : la cloche " respire " (halo pulsant) -> on comprend qu'un clic l'ouvre
-  if (bellGlow && curtainT > 0.02) bellGlow.material.opacity *= 0.78 + 0.22 * Math.sin(now * 2.6);
-  if (bellHint) {
-    placeBellHint(); // la fleche suit la cloche (parallaxe de la camera comprise)
-    bellHint.classList.toggle("show", curtainT > 0.45);
-  }
 }
 
 /* Halo de la pile : tres visible au repos (attire l'oeil), discret lorsqu'un billet est en
@@ -5216,7 +5079,7 @@ function startLoop() {
 
     updateCamera();
     updateDust();
-    updateCurtains(now);
+    updateCurtains();
     placeCursorBeam(dt); // projecteur du curseur : faisceau qui eclaire le point vise
     updatePileGlow(now);
     updateAwards(now);
@@ -5565,13 +5428,6 @@ function initHud() {
   $("#menuBtn").addEventListener("click", () => setMobileMenu(true));
   $("#menuClose").addEventListener("click", () => setMobileMenu(false, true));
   $$("#mobileMenu a").forEach((a) => a.addEventListener("click", () => setMobileMenu(false)));
-
-  /* l'invite sous la cloche est un vrai bouton : elle sonne la cloche, ce qui donne
-     aussi un moyen d'ouvrir le guichet au clavier */
-  if (bellHint)
-    bellHint.addEventListener("click", () => {
-      if (boothsClosed) toggleCurtains();
-    });
 
   /* liens internes : #top -> guichet, sections -> panneaux plein ecran */
   $$('a[href^="#"]').forEach((a) =>

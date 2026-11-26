@@ -36,7 +36,7 @@
       rel="stylesheet"
     />
     <!-- bump ?v= (same number for both files) whenever styles.css / app.js changes, to force a reload -->
-    <link rel="stylesheet" href="styles.css?v=123" />
+    <link rel="stylesheet" href="styles.css?v=124" />
     <link rel="stylesheet" href="side-projects.css?v=1" />
     <link
       rel="icon"
@@ -62,7 +62,7 @@
     <canvas
       id="stage"
       role="img"
-      aria-label="Cinema box office: six tickets on the counter, a bell and two awards to look at"
+      aria-label="Cinema box office: six tickets on the counter and two awards to look at"
     ></canvas>
 
     <div id="noWebgl" hidden>
@@ -213,17 +213,25 @@
           <div class="section-head reveal" data-split>
             <p class="section-index">02 - THE TILL</p>
             <h2>GET <em>YOUR TICKET</em></h2>
-            <p class="section-sub">An internship, a project, an interactive short film? Book your seat at the till.</p>
+            <p class="section-sub">One seat. One conversation.</p>
           </div>
           <div class="ticket reveal" id="ticket">
             <div class="ticket-left">
-              <p class="ticket-brand">LL PICTURES - TILL No.1</p>
+              <p class="ticket-brand">LL PICTURES</p>
               <h3>ADMIT ONE</h3>
-              <p class="ticket-num">No. 004 - ROW CODE - SEAT CINE</p>
+              <p class="ticket-num">NO. 004 - ROW C - SEAT 01</p>
               <dl class="ticket-meta">
                 <div>
-                  <dt>WRITE TO</dt>
-                  <dd><strong id="ticketEmail">ludovicli27@outlook.fr</strong></dd>
+                  <dt>EMAIL</dt>
+                  <dd>
+                    <strong
+                      ><a
+                        id="ticketEmail"
+                        href="mailto:ludovicli27@outlook.fr?subject=Project%20x%20Ludo%20-%20The%20Box%20Office"
+                        >ludovicli27@outlook.fr</a
+                      ></strong
+                    >
+                  </dd>
                 </div>
                 <div>
                   <dt>GITHUB</dt>
@@ -237,23 +245,7 @@
             </div>
             <div class="ticket-perfo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <div class="ticket-right">
-              <p>SCAN - WRITE</p>
-              <a
-                class="btn magnetic"
-                id="mailBtn"
-                href="mailto:ludovicli27@outlook.fr?subject=Project%20x%20Ludo%20-%20The%20Box%20Office"
-                data-hover="SEND"
-                >EMAIL -></a
-              >
-              <a
-                class="btn btn--ghost magnetic"
-                href="https://github.com/Lvdoo"
-                target="_blank"
-                rel="noopener"
-                data-hover="GO"
-                >GITHUB -></a
-              >
-              <div class="ticket-qr" aria-hidden="true">LUDOVIC<br />*****<br />2026</div>
+              <div class="ticket-qr" aria-hidden="true"></div>
             </div>
           </div>
 
@@ -307,13 +299,6 @@
     <!-- Hidden until a ticket is actually IN HAND (body.hand), then it appears. -->
     <button id="stampBtn" class="btn btn--stamp" data-hover="STAMP">* STAMP</button>
 
-    <!-- ========== HINT: RING THE BELL (booth closed) ========== -->
-    <!-- Vrai bouton (pas un simple repere) : il sonne la cloche, ce qui donne aussi un
-     moyen d'ouvrir le guichet au clavier et une cible tactile plus large. -->
-    <button type="button" id="bellHint" aria-label="Ring the bell to open the box office">
-      <span class="bh-arrow" aria-hidden="true">&#9660;</span>
-    </button>
-
     <!-- ========== FILM CARD (THE FILM) ========== -->
     <div id="detail" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Film card">
       <div class="detail-backdrop" data-close></div>
@@ -350,6 +335,6 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
     <script src="side-projects-data.js?v=1"></script>
     <script src="side-projects.js?v=1"></script>
-    <script src="app.js?v=123"></script>
+    <script src="app.js?v=124"></script>
   </body>
 </html>
