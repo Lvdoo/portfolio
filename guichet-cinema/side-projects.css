@@ -54,7 +54,7 @@
     0 28px 56px -24px rgba(20, 16, 10, 0.68);
 }
 
-/* visuel de la carte : image fournie, ou numero de bobine dans la DA du site */
+/* visuel de la carte : carrousel si fourni, numero de bobine sinon */
 .side-card-media {
   position: relative;
   aspect-ratio: 16 / 10;
@@ -139,6 +139,224 @@
   border-top: 1px dashed var(--dash);
 }
 
+/* =============================================================
+   CARROUSEL - une pellicule par carte, scrolling natif + snap.
+   Identity : encre sepia, Anton pour le compteur, gold pour l'actif.
+   ============================================================= */
+
+.side-carousel {
+  position: absolute;
+  inset: 0;
+}
+
+.side-carousel-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+}
+
+.side-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.side-carousel-track:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.side-carousel-track.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.side-slide {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: center;
+  -webkit-user-drag: none;
+}
+
+.side-slide img {
+  -webkit-user-drag: none;
+}
+
+.side-slide--video {
+  background: #0b0b0c;
+}
+
+/* contain : la video garde ses proportions d'origine, sans etre recadree */
+.side-slide--video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #0b0b0c;
+}
+
+/* bouton de lecture : discret, centre, cache apres la premiere mise en route */
+.side-play {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(239, 233, 220, 0.7);
+  border-radius: 50%;
+  background: rgba(11, 11, 12, 0.62);
+  color: #efe9dc;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+
+.side-play span {
+  margin-left: 3px;
+}
+
+.side-play:hover,
+.side-play:focus-visible {
+  border-color: #e03131;
+  background: rgba(11, 11, 12, 0.86);
+  color: #e03131;
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.side-slide--activated .side-play {
+  display: none;
+}
+
+/* commandes en haut : laissent le bas libre pour les controles video natifs */
+.side-carousel-controls {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 8px;
+  padding: 12px 10px 24px;
+  background: linear-gradient(180deg, rgba(11, 11, 12, 0.72), transparent);
+  pointer-events: none;
+}
+
+.side-carousel-controls > * {
+  pointer-events: auto;
+}
+
+.side-carousel-controls--single {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.side-arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0 0 2px;
+  border: 1px solid rgba(239, 233, 220, 0.55);
+  border-radius: 50%;
+  background: rgba(11, 11, 12, 0.55);
+  color: #efe9dc;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.side-arrow:hover:not(:disabled),
+.side-arrow:focus-visible {
+  border-color: var(--rouge);
+  background: rgba(11, 11, 12, 0.82);
+  color: var(--rouge);
+}
+
+.side-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.side-carousel-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.side-carousel-counter {
+  font-family: var(--font-display);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  color: #efe9dc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.side-carousel-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.side-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 1px solid rgba(239, 233, 220, 0.65);
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+/* cible tactile elargie sans agrandir le point visible */
+.side-dot::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+
+.side-dot:hover,
+.side-dot:focus-visible {
+  border-color: #efe9dc;
+}
+
+.side-dot[aria-current="true"] {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
 /* meme breakpoint que le reste du site */
 @media (max-width: 700px) {
   .side-projects-grid {
@@ -147,5 +365,29 @@
 
   .side-card-media {
     aspect-ratio: 16 / 9;
+  }
+
+  .side-arrow {
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+  }
+
+  .side-play {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-arrow,
+  .side-play,
+  .side-dot {
+    transition: none;
+  }
+
+  .side-play:hover,
+  .side-play:focus-visible {
+    transform: translate(-50%, -50%);
   }
 }

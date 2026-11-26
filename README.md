@@ -38,7 +38,7 @@ Each ticket is a project. It has a front, a back, a "showtime", a room number, a
 | 005 | **Neural Vision** | CNN, MNIST, Tiny SSD, multi-digit detection | 2026 |
 | 006 | **WeatherApp** | Python desktop app, OpenWeatherMap API | 2024 |
 
-Three extra experiments live in the **Side Projects** room: *Midnight Loop*, *Pocket Booth* and *Signal / Noise*.
+Three extra experiments live in the **Side Projects** room: *CyberTruck RC*, *Video Signal Manipulation* and *Type Your Number*.
 
 ## Features
 
@@ -47,6 +47,7 @@ Three extra experiments live in the **Side Projects** room: *Midnight Loop*, *Po
 - **Film card overlay** — poster, media (image/video), credits, technical breakdown and step-by-step diagrams, with previous/next navigation and `Escape` to close.
 - **Cinema art direction** — 16 mm grain, film bars, timecode, loader sequence and a stamped-ticket aesthetic.
 - **Section panels** — About (with skill meters), Contact (ticket + mailto) and Side Projects.
+- **Side-project carousels** — one independent strip per card, with drag, swipe, arrows, dots and on-demand videos.
 - **Graceful degradation** — readable project list without WebGL, and a `noscript` message.
 - **Responsive** — dedicated mobile menu and layout down to small screens.
 - **Self-contained** — no build step, no runtime dependencies beyond the Three.js and Google Fonts CDNs.
@@ -78,10 +79,11 @@ Portfolio/
    ├─ side-projects-data.js   # side-projects content (edit this)
    ├─ robots.txt
    ├─ sitemap.xml
-   └─ assets/
-      ├─ og-image.png
-      ├─ cv/CV-Ludovic-LI.pdf
-      └─ *.png / *.mp4        # ticket and project media
+   ├─ assets/                 # ticket and project media
+   │  ├─ og-image.png
+   │  ├─ cv/CV-Ludovic-LI.pdf
+   │  └─ *.png / *.mp4
+   └─ assets_sideprojects/    # photos and videos for The Lab cards
 ```
 
 ## Run it locally
@@ -150,13 +152,18 @@ Edit `guichet-cinema/side-projects-data.js` and append an object to `SIDE_PROJEC
   name: "My Side Project",
   description: "What it does, in one or two sentences.",
   tech: ["JavaScript", "Canvas"],
-  github: "https://github.com/Lvdoo/my-side-project", // required
+  github: "https://github.com/Lvdoo/my-side-project", // optional, null if none
   demo: null,                                        // or a URL
-  image: null,                                       // or "assets/my-side.png"
+  media: [
+    { type: "image", src: "assets_sideprojects/photo.jpg", alt: "Photo of the prototype" },
+    { type: "video", src: "assets_sideprojects/demo.mp4", poster: "assets_sideprojects/photo.jpg", alt: "Demo" },
+  ],
 }
 ```
 
-The grid is rendered automatically; no HTML changes needed. If `image` is `null`, the card shows a numbered placeholder instead of a visual.
+The grid is rendered automatically; no HTML changes needed. Each card gets its own carousel: drag with the mouse, swipe on touch, use the arrows, dots, counter or the left/right arrow keys while the strip is focused. Videos show their poster and a play button; the file is only loaded on click, native controls handle play/pause/volume, and starting one video pauses any other.
+
+`image: "assets/my-side.png"` is still accepted as a shortcut for a single image. With neither `media` nor `image`, the card shows a numbered placeholder instead of a visual.
 
 ## Assets and placeholders
 
@@ -175,7 +182,7 @@ Videos are used directly as ticket textures and in the film card, so keep them s
 <script src="app.js?v=123"></script>
 ```
 
-After changing `styles.css` or `app.js`, bump the version number (the same number for both files) so returning visitors get the new version. Side-project files use their own `?v=1` parameters.
+After changing `styles.css` or `app.js`, bump the version number (the same number for both files) so returning visitors get the new version. Side-project files use their own version parameters (`?v=4` for the data, `?v=3` for the styles, `?v=4` for the script), bump them after an edit too.
 
 A hard reload (**Ctrl + F5**, or **Cmd + Shift + R**) also works while developing.
 
